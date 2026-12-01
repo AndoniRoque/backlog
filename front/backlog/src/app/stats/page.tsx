@@ -15,6 +15,7 @@ import {
   Stack,
   Text,
 } from "@chakra-ui/react";
+import { FiArrowLeft } from "react-icons/fi";
 import { useEffect, useMemo, useState } from "react";
 
 type Statistics = {
@@ -317,12 +318,23 @@ export default function StatisticsPage() {
           gap={4}
           wrap="wrap"
         >
-          <Box>
-            <Text fontSize="sm" opacity={0.65} mb={1}>
-              Backlog overview
-            </Text>
-            <Heading size={{ base: "lg", md: "xl" }}>Statistics</Heading>
-          </Box>
+          <HStack gap={3}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => window.history.back()}
+              aria-label="Volver a la página principal"
+              title="Volver a la página principal"
+            >
+              <FiArrowLeft aria-hidden="true" />
+            </Button>
+            <Box>
+              <Text fontSize="sm" opacity={0.65} mb={1}>
+                Backlog overview
+              </Text>
+              <Heading size={{ base: "lg", md: "xl" }}>Statistics</Heading>
+            </Box>
+          </HStack>
           <HStack wrap="wrap" justify="end">
             <Button
               variant="outline"
@@ -361,13 +373,6 @@ export default function StatisticsPage() {
               aria-pressed={year === null}
             >
               All years
-            </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => window.history.back()}
-            >
-              Back
             </Button>
           </HStack>
         </Flex>
