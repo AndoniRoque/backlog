@@ -48,6 +48,11 @@ export async function getStatistics(
       (year === null || game.completedAt.getUTCFullYear() === year),
   );
 
+  const addedThisYear = filteredGames.filter(
+    (game) =>
+      year === null || game.createdAt.getUTCFullYear() === year,
+  );
+
   const closedThisYear = filteredGames.filter(
     (game) =>
       (game.status === "DROPPED" ||
@@ -80,6 +85,14 @@ export async function getStatistics(
     count: closedThisYear.filter(
       (game) =>
         game.status === "DROPPED" && game.completedAt!.getUTCMonth() === index,
+    ).length,
+  }));
+
+  const monthlyAdded = MONTH_NAMES.map((name, index) => ({
+    month: index + 1,
+    name,
+    count: addedThisYear.filter(
+      (game) => game.createdAt.getUTCMonth() === index,
     ).length,
   }));
 
@@ -119,6 +132,11 @@ export async function getStatistics(
     year,
     summary: {
       completedGames: completedThisYear.length,
+      addedGames: addedThisYear.length,
+      completedToAddedRatio:
+        addedThisYear.length > 0
+          ? Number((completedThisYear.length / addedThisYear.length).toFixed(2))
+          : null,
       totalEstimatedHours: totalHours,
       averageEstimatedHours:
         completedThisYear.length > 0
@@ -136,6 +154,7 @@ export async function getStatistics(
     },
     monthlyCompleted,
     monthlyDropped,
+    monthlyAdded,
     completionTimeline: closedThisYear.map((game) => ({
       date: game.completedAt!.toISOString(),
       igdbId: game.igdbId,
@@ -153,6 +172,11 @@ export async function getStatistics(
       estimatedHours: game.estimatedHours,
       priority: game.priority,
       status: game.status === "DROPPED" ? "DROPPED" : "COMPLETED",
+    })),
+    additionTimeline: filteredGames.map((game) => ({
+      date: game.createdAt.toISOString(),
+      title: game.title,
+      store: game.store,
     })),
     byStore,
     byStatus,
