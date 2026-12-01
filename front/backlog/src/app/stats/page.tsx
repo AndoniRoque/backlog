@@ -490,19 +490,11 @@ export default function StatisticsPage() {
               templateColumns={{
                 base: "1fr 1fr",
                 md: "repeat(3, 1fr)",
-                xl: "repeat(5, 1fr)",
+                xl: "repeat(6, 1fr)",
               }}
               gap={3}
             >
-              <StatCard
-                label="Completed / added"
-                value={
-                  periodCompletionRatio === null
-                    ? "—"
-                    : `${(periodCompletionRatio * 100).toFixed(1)}%`
-                }
-                detail={`${periodCompletedCount} completed / ${periodAdditions.length} added in ${periodLabel}`}
-              />
+
               <StatCard
                 label="Games added"
                 value={periodAdditions.length}
@@ -527,6 +519,15 @@ export default function StatisticsPage() {
                 label="Still in backlog"
                 value={stats.summary.backlogGames}
                 detail={`${stats.summary.playingGames} currently playing`}
+              />
+                            <StatCard
+                label="Completed / added"
+                value={
+                  periodCompletionRatio === null
+                    ? "—"
+                    : `${(periodCompletionRatio * 100).toFixed(1)}%`
+                }
+                detail={`${periodCompletedCount} completed / ${periodAdditions.length} added in ${periodLabel}`}
               />
             </Grid>
 
