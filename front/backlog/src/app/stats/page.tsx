@@ -494,7 +494,6 @@ export default function StatisticsPage() {
               }}
               gap={3}
             >
-
               <StatCard
                 label="Games added"
                 value={periodAdditions.length}
@@ -520,7 +519,7 @@ export default function StatisticsPage() {
                 value={stats.summary.backlogGames}
                 detail={`${stats.summary.playingGames} currently playing`}
               />
-                            <StatCard
+              <StatCard
                 label="Completed / added"
                 value={
                   periodCompletionRatio === null
@@ -605,7 +604,8 @@ export default function StatisticsPage() {
                         }}
                       >
                         <Text fontSize="xs">
-                          {yearStats.addedGames}/{yearStats.completedGames}/{yearStats.droppedGames}
+                          {yearStats.addedGames}/{yearStats.completedGames}/
+                          {yearStats.droppedGames}
                         </Text>
                         <Flex
                           align="end"
@@ -695,7 +695,8 @@ export default function StatisticsPage() {
                         }}
                       >
                         <Text fontSize="xs">
-                          {monthStats.addedGames}/{monthStats.completedGames}/{monthStats.droppedGames}
+                          {monthStats.addedGames}/{monthStats.completedGames}/
+                          {monthStats.droppedGames}
                         </Text>
                         <Flex
                           align="end"

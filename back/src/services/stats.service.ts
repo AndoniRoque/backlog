@@ -15,6 +15,8 @@ const MONTH_NAMES = [
   "December",
 ];
 
+const ADDITIONS_START_DATE = new Date("2026-03-01T00:00:00.000Z");
+
 export async function getStatistics(
   year: number | null,
   filters: { store?: string } = {},
@@ -50,7 +52,8 @@ export async function getStatistics(
 
   const addedThisYear = filteredGames.filter(
     (game) =>
-      year === null || game.createdAt.getUTCFullYear() === year,
+      game.createdAt >= ADDITIONS_START_DATE &&
+      (year === null || game.createdAt.getUTCFullYear() === year),
   );
 
   const closedThisYear = filteredGames.filter(
@@ -173,11 +176,13 @@ export async function getStatistics(
       priority: game.priority,
       status: game.status === "DROPPED" ? "DROPPED" : "COMPLETED",
     })),
-    additionTimeline: filteredGames.map((game) => ({
-      date: game.createdAt.toISOString(),
-      title: game.title,
-      store: game.store,
-    })),
+    additionTimeline: filteredGames
+      .filter((game) => game.createdAt >= ADDITIONS_START_DATE)
+      .map((game) => ({
+        date: game.createdAt.toISOString(),
+        title: game.title,
+        store: game.store,
+      })),
     byStore,
     byStatus,
     hours: {
