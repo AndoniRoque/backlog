@@ -15,7 +15,7 @@ const MONTH_NAMES = [
   "December",
 ];
 
-const ADDITIONS_START_DATE = new Date("2026-03-01T00:00:00.000Z");
+const ADDITIONS_START_DATE = new Date("2026-04-01T00:00:00.000Z");
 
 export async function getStatistics(
   year: number | null,

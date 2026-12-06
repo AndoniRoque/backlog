@@ -69,13 +69,14 @@ type Statistics = {
   filters: { store?: string };
 };
 
-type LibraryFilter = "COMPLETED" | "DROPPED" | "FAVORITES";
+type LibraryFilter = "ADDED" | "COMPLETED" | "DROPPED" | "FAVORITES";
 type TimelineGame = Statistics["completionTimeline"][number];
 
 function matchesLibraryFilter(
   game: TimelineGame,
   filter: LibraryFilter | null,
 ) {
+  if (filter === "ADDED") return false;
   if (filter === "FAVORITES") {
     return game.status === "COMPLETED" && game.priority === "FAVORITE";
   }
@@ -184,6 +185,14 @@ export default function StatisticsPage() {
         );
       }),
     [selectedMonth, selectedStore, stats, year],
+  );
+
+  const selectedAdditions = useMemo(
+    () =>
+      [...periodAdditions].sort(
+        (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+      ),
+    [periodAdditions],
   );
 
   const periodCompletedCount = useMemo(
@@ -834,9 +843,15 @@ export default function StatisticsPage() {
               <Box p={4} borderWidth="1px" borderRadius="lg">
                 <Flex justify="space-between" align="start" gap={3} mb={4}>
                   <Box>
-                    <Heading size="sm">Completion timeline</Heading>
+                    <Heading size="sm">
+                      {selectedLibraryFilter === "ADDED"
+                        ? "Added games"
+                        : "Completion timeline"}
+                    </Heading>
                     <Text fontSize="sm" opacity={0.65}>
-                      Games closed in {periodLabel}
+                      {selectedLibraryFilter === "ADDED"
+                        ? `Games added in ${periodLabel}`
+                        : `Games closed in ${periodLabel}`}
                     </Text>
                   </Box>
                   {selectedMonth !== null && (
@@ -850,7 +865,48 @@ export default function StatisticsPage() {
                   )}
                 </Flex>
                 <Stack gap={2} maxH="340px" overflowY="auto">
-                  {selectedTimeline.length ? (
+                  {selectedLibraryFilter === "ADDED" ? (
+                    selectedAdditions.length ? (
+                      selectedAdditions.map((game) => (
+                        <Flex
+                          key={`${game.title}-${game.date}`}
+                          justify="space-between"
+                          gap={3}
+                          p={2}
+                          borderBottomWidth="1px"
+                          borderColor="whiteAlpha.200"
+                        >
+                          <Box minW={0}>
+                            <Flex align="center" gap={2} minW={0}>
+                              <Box
+                                as="span"
+                                role="img"
+                                aria-label="Added"
+                                w="8px"
+                                h="8px"
+                                flexShrink={0}
+                                borderRadius="full"
+                                bg="purple.300"
+                              />
+                              <Text fontWeight="medium" truncate>
+                                {game.title}
+                              </Text>
+                            </Flex>
+                            <Text fontSize="xs" opacity={0.6}>
+                              {game.store || "No store"}
+                            </Text>
+                          </Box>
+                          <Text fontSize="sm" flexShrink={0}>
+                            {new Date(game.date).toLocaleDateString()}
+                          </Text>
+                        </Flex>
+                      ))
+                    ) : (
+                      <Text opacity={0.65}>
+                        {`No games added in ${periodLabel}.`}
+                      </Text>
+                    )
+                  ) : selectedTimeline.length ? (
                     selectedTimeline.map((game) => (
                       <Flex
                         key={`${game.igdbId}-${game.date}`}
@@ -971,6 +1027,22 @@ export default function StatisticsPage() {
                         </Flex>
                       );
                     })}
+                  <Button
+                    variant={
+                      selectedLibraryFilter === "ADDED" ? "solid" : "outline"
+                    }
+                    w="full"
+                    justifyContent="space-between"
+                    aria-pressed={selectedLibraryFilter === "ADDED"}
+                    onClick={() =>
+                      setSelectedLibraryFilter((current) =>
+                        current === "ADDED" ? null : "ADDED",
+                      )
+                    }
+                  >
+                    <Text>ADDED</Text>
+                    <Badge>{periodAdditions.length}</Badge>
+                  </Button>
                   <Button
                     variant={
                       selectedLibraryFilter === "FAVORITES"
