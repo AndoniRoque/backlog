@@ -76,7 +76,6 @@ function matchesLibraryFilter(
   game: TimelineGame,
   filter: LibraryFilter | null,
 ) {
-  if (filter === "ADDED") return false;
   if (filter === "FAVORITES") {
     return game.status === "COMPLETED" && game.priority === "FAVORITE";
   }
@@ -271,29 +270,9 @@ export default function StatisticsPage() {
       {
         year: number;
         completedGames: number;
-        addedGames: number;
         droppedGames: number;
       }
     >();
-
-    for (const game of stats?.additionTimeline ?? []) {
-      if (
-        selectedStore !== null &&
-        (game.store?.trim() || "No store") !== selectedStore
-      ) {
-        continue;
-      }
-
-      const gameYear = new Date(game.date).getUTCFullYear();
-      const totals = years.get(gameYear) ?? {
-        year: gameYear,
-        completedGames: 0,
-        addedGames: 0,
-        droppedGames: 0,
-      };
-      totals.addedGames += 1;
-      years.set(gameYear, totals);
-    }
 
     for (const game of stats?.annualTimeline ?? []) {
       if (!matchesLibraryFilter(game, selectedLibraryFilter)) continue;
@@ -308,7 +287,6 @@ export default function StatisticsPage() {
       const totals = years.get(gameYear) ?? {
         year: gameYear,
         completedGames: 0,
-        addedGames: 0,
         droppedGames: 0,
       };
       if (game.status === "COMPLETED") totals.completedGames += 1;
@@ -321,27 +299,10 @@ export default function StatisticsPage() {
 
   const monthlySummary = useMemo(() => {
     const months = Array.from({ length: 12 }, (_, index) => ({
-      name: stats?.monthlyAdded[index]?.name ?? String(index + 1),
+      name: stats?.monthlyCompleted[index]?.name ?? String(index + 1),
       completedGames: 0,
-      addedGames: 0,
       droppedGames: 0,
     }));
-
-    if (selectedStore === null) {
-      for (const [index, added] of (stats?.monthlyAdded ?? []).entries()) {
-        months[index].addedGames = added.count;
-      }
-    } else {
-      for (const game of stats?.additionTimeline ?? []) {
-        if (
-          new Date(game.date).getUTCFullYear() !== year ||
-          (game.store?.trim() || "No store") !== selectedStore
-        ) {
-          continue;
-        }
-        months[new Date(game.date).getUTCMonth()].addedGames += 1;
-      }
-    }
 
     for (const game of stats?.completionTimeline ?? []) {
       if (!matchesLibraryFilter(game, selectedLibraryFilter)) continue;
@@ -358,7 +319,7 @@ export default function StatisticsPage() {
     }
 
     return months;
-  }, [selectedLibraryFilter, selectedStore, stats, year]);
+  }, [selectedLibraryFilter, selectedStore, stats]);
 
   const periodLabel =
     year === null
@@ -372,7 +333,6 @@ export default function StatisticsPage() {
       Math.max(
         ...annualSummary.flatMap((item) => [
           item.completedGames,
-          item.addedGames,
           item.droppedGames,
         ]),
         1,
@@ -385,7 +345,6 @@ export default function StatisticsPage() {
       Math.max(
         ...monthlySummary.flatMap((month) => [
           month.completedGames,
-          month.addedGames,
           month.droppedGames,
         ]),
         1,
@@ -547,19 +506,15 @@ export default function StatisticsPage() {
               <Box p={4} borderWidth="1px" borderRadius="lg">
                 <Flex justify="space-between" align="center" mb={5}>
                   <Box>
-                    <Heading size="sm">
-                      {year === null
-                        ? "Games added and closed by year"
-                        : "Added and completed by month"}
-                    </Heading>
+                    <Heading size="sm">Playthrough year</Heading>
                     <Text fontSize="sm" opacity={0.65}>
                       {year === null
                         ? selectedStore
-                          ? `${selectedStore} games added, completed or dropped by year`
-                          : "Games added, completed or dropped by year"
+                          ? `${selectedStore} games completed or dropped by year`
+                          : "Games completed or dropped by year"
                         : selectedStore
-                          ? `${selectedStore} games added, completed or dropped month by month`
-                          : "Games added, completed or dropped month by month"}
+                          ? `${selectedStore} games completed or dropped month by month`
+                          : "Games completed or dropped month by month"}
                     </Text>
                   </Box>
                 </Flex>
@@ -567,10 +522,6 @@ export default function StatisticsPage() {
                   <HStack gap={1}>
                     <Box w="8px" h="8px" borderRadius="sm" bg="teal.300" />
                     <Text>Completed</Text>
-                  </HStack>
-                  <HStack gap={1}>
-                    <Box w="8px" h="8px" borderRadius="sm" bg="purple.300" />
-                    <Text>Added</Text>
                   </HStack>
                   <HStack gap={1}>
                     <Box w="8px" h="8px" borderRadius="sm" bg="red.300" />
@@ -599,7 +550,7 @@ export default function StatisticsPage() {
                         cursor="pointer"
                         role="button"
                         tabIndex={0}
-                        aria-label={`${yearStats.year}: ${yearStats.addedGames} added, ${yearStats.completedGames} completed, ${yearStats.droppedGames} dropped`}
+                        aria-label={`${yearStats.year}: ${yearStats.completedGames} completed, ${yearStats.droppedGames} dropped`}
                         onClick={() => {
                           setSelectedMonth(null);
                           setYear(yearStats.year);
@@ -613,8 +564,7 @@ export default function StatisticsPage() {
                         }}
                       >
                         <Text fontSize="xs">
-                          {yearStats.addedGames}/{yearStats.completedGames}/
-                          {yearStats.droppedGames}
+                          {yearStats.completedGames}/{yearStats.droppedGames}
                         </Text>
                         <Flex
                           align="end"
@@ -624,9 +574,9 @@ export default function StatisticsPage() {
                           w="full"
                         >
                           <Box
-                            w="30%"
+                            w="40%"
                             minW="4px"
-                            maxW="20px"
+                            maxW="24px"
                             h={`${Math.max((yearStats.completedGames / maxAnnualCount) * 100, yearStats.completedGames ? 5 : 2)}%`}
                             minH="3px"
                             borderRadius="sm"
@@ -634,19 +584,9 @@ export default function StatisticsPage() {
                             title={`${yearStats.year}: ${yearStats.completedGames} completed`}
                           />
                           <Box
-                            w="30%"
+                            w="40%"
                             minW="4px"
-                            maxW="20px"
-                            h={`${Math.max((yearStats.addedGames / maxAnnualCount) * 100, yearStats.addedGames ? 5 : 2)}%`}
-                            minH="3px"
-                            borderRadius="sm"
-                            bg="purple.300"
-                            title={`${yearStats.year}: ${yearStats.addedGames} added`}
-                          />
-                          <Box
-                            w="30%"
-                            minW="4px"
-                            maxW="20px"
+                            maxW="24px"
                             h={`${Math.max((yearStats.droppedGames / maxAnnualCount) * 100, yearStats.droppedGames ? 5 : 2)}%`}
                             minH="3px"
                             borderRadius="sm"
@@ -661,7 +601,7 @@ export default function StatisticsPage() {
                     ))}
                     {annualSummary.length === 0 && (
                       <Text opacity={0.65}>
-                        No games with added or completion dates.
+                        No closed games with a completion date.
                       </Text>
                     )}
                   </Grid>
@@ -687,7 +627,7 @@ export default function StatisticsPage() {
                         cursor="pointer"
                         role="button"
                         tabIndex={0}
-                        aria-label={`${monthStats.name}: ${monthStats.addedGames} added, ${monthStats.completedGames} completed, ${monthStats.droppedGames} dropped`}
+                        aria-label={`${monthStats.name}: ${monthStats.completedGames} completed, ${monthStats.droppedGames} dropped`}
                         aria-pressed={selectedMonth === index}
                         onClick={() =>
                           setSelectedMonth((current) =>
@@ -704,8 +644,7 @@ export default function StatisticsPage() {
                         }}
                       >
                         <Text fontSize="xs">
-                          {monthStats.addedGames}/{monthStats.completedGames}/
-                          {monthStats.droppedGames}
+                          {monthStats.completedGames}/{monthStats.droppedGames}
                         </Text>
                         <Flex
                           align="end"
@@ -715,9 +654,9 @@ export default function StatisticsPage() {
                           w="full"
                         >
                           <Box
-                            w="30%"
+                            w="40%"
                             minW="4px"
-                            maxW="20px"
+                            maxW="24px"
                             h={`${Math.max((monthStats.completedGames / maxMonthlyCount) * 100, monthStats.completedGames ? 5 : 2)}%`}
                             minH="3px"
                             borderRadius="sm"
@@ -729,19 +668,9 @@ export default function StatisticsPage() {
                             title={`${monthStats.name}: ${monthStats.completedGames} completed`}
                           />
                           <Box
-                            w="30%"
+                            w="40%"
                             minW="4px"
-                            maxW="20px"
-                            h={`${Math.max((monthStats.addedGames / maxMonthlyCount) * 100, monthStats.addedGames ? 5 : 2)}%`}
-                            minH="3px"
-                            borderRadius="sm"
-                            bg="purple.300"
-                            title={`${monthStats.name}: ${monthStats.addedGames} added`}
-                          />
-                          <Box
-                            w="30%"
-                            minW="4px"
-                            maxW="20px"
+                            maxW="24px"
                             h={`${Math.max((monthStats.droppedGames / maxMonthlyCount) * 100, monthStats.droppedGames ? 5 : 2)}%`}
                             minH="3px"
                             borderRadius="sm"
