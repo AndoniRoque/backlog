@@ -71,6 +71,18 @@ type Statistics = {
 
 type LibraryFilter = "ADDED" | "COMPLETED" | "DROPPED" | "FAVORITES";
 type TimelineGame = Statistics["completionTimeline"][number];
+type TrendChartPoint = {
+  label: string;
+  completedGames: number;
+  droppedGames: number;
+  addedGames: number;
+};
+
+const TREND_SERIES = [
+  { key: "completedGames", label: "Completed", color: "#4fd1c5" },
+  { key: "droppedGames", label: "Dropped", color: "#fc8181" },
+  { key: "addedGames", label: "Added", color: "#b794f4" },
+] as const;
 
 function matchesLibraryFilter(
   game: TimelineGame,
@@ -105,6 +117,194 @@ function StatCard({
       <Text fontSize="xs" opacity={0.65} mt={2}>
         {detail}
       </Text>
+    </Box>
+  );
+}
+
+function TrendLineChart({
+  points,
+  selectedIndex,
+  onSelect,
+}: {
+  points: TrendChartPoint[];
+  selectedIndex: number | null;
+  onSelect: (index: number) => void;
+}) {
+  const width = Math.max(800, points.length * 72);
+  const height = 260;
+  const plot = { left: 48, right: width - 20, top: 20, bottom: 205 };
+  const maxValue = Math.max(
+    ...points.flatMap((point) => [
+      point.completedGames,
+      point.droppedGames,
+      point.addedGames,
+    ]),
+    1,
+  );
+  const x = (index: number) =>
+    points.length === 1
+      ? (plot.left + plot.right) / 2
+      : plot.left + (index / (points.length - 1)) * (plot.right - plot.left);
+  const y = (value: number) =>
+    plot.bottom - (value / maxValue) * (plot.bottom - plot.top);
+
+  return (
+    <Box w="full" overflowX="auto">
+      <svg
+        width={width}
+        height={height}
+        viewBox={`0 0 ${width} ${height}`}
+        role="group"
+        aria-label="Games completed, dropped, and added over time"
+      >
+        {selectedIndex !== null && points[selectedIndex] && (
+          <rect
+            x={x(selectedIndex) - 24}
+            y={plot.top}
+            width="48"
+            height={plot.bottom - plot.top}
+            fill="#ed8936"
+            opacity="0.12"
+          />
+        )}
+        {[0, 1, 2, 3, 4].map((step) => {
+          const value = Math.round((maxValue * (4 - step)) / 4);
+          const yPosition =
+            plot.top + (step / 4) * (plot.bottom - plot.top);
+
+          return (
+            <g key={step}>
+              <line
+                x1={plot.left}
+                x2={plot.right}
+                y1={yPosition}
+                y2={yPosition}
+                stroke="white"
+                opacity="0.15"
+              />
+              <text
+                x={plot.left - 10}
+                y={yPosition + 4}
+                fill="rgba(255,255,255,0.6)"
+                fontSize="11"
+                textAnchor="end"
+              >
+                {value}
+              </text>
+            </g>
+          );
+        })}
+        {TREND_SERIES.map((series) => {
+          const coordinates = points
+            .map((point, index) => {
+              const value = point[series.key];
+              return `${x(index)},${y(value)}`;
+            })
+            .join(" ");
+
+          return (
+            <g key={series.key}>
+              {points.length > 1 && (
+                <polyline
+                  points={coordinates}
+                  fill="none"
+                  stroke={series.color}
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+              {points.map((point, index) => {
+                const value = point[series.key];
+                const cx = x(index);
+                const cy = y(value);
+                const activate = () => onSelect(index);
+                const handleKeyDown = (
+                  event: React.KeyboardEvent<SVGElement>,
+                ) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    activate();
+                  }
+                };
+                const markerProps = {
+                  role: "button" as const,
+                  tabIndex: 0,
+                  "aria-label": `${point.label}: ${value} ${series.label.toLowerCase()}`,
+                  onClick: activate,
+                  onKeyDown: handleKeyDown,
+                  style: { cursor: "pointer" },
+                };
+
+                return (
+                  <g key={`${series.key}-${point.label}`}>
+                    {selectedIndex === index && (
+                      <circle
+                        cx={cx}
+                        cy={cy}
+                        r="9"
+                        fill="none"
+                        stroke="#ed8936"
+                        strokeWidth="2"
+                        pointerEvents="none"
+                      />
+                    )}
+                    {series.key === "completedGames" ? (
+                      <circle
+                        {...markerProps}
+                        cx={cx}
+                        cy={cy}
+                        r="5"
+                        fill={series.color}
+                        stroke="#1a202c"
+                        strokeWidth="1.5"
+                      >
+                        <title>{`${point.label}: ${value} ${series.label.toLowerCase()}`}</title>
+                      </circle>
+                    ) : series.key === "droppedGames" ? (
+                      <rect
+                        {...markerProps}
+                        x={cx - 4}
+                        y={cy - 4}
+                        width="8"
+                        height="8"
+                        fill={series.color}
+                        stroke="#1a202c"
+                        strokeWidth="1.5"
+                        transform={`rotate(45 ${cx} ${cy})`}
+                      >
+                        <title>{`${point.label}: ${value} ${series.label.toLowerCase()}`}</title>
+                      </rect>
+                    ) : (
+                      <polygon
+                        {...markerProps}
+                        points={`${cx},${cy - 5} ${cx + 5},${cy + 4} ${cx - 5},${cy + 4}`}
+                        fill={series.color}
+                        stroke="#1a202c"
+                        strokeWidth="1.5"
+                      >
+                        <title>{`${point.label}: ${value} ${series.label.toLowerCase()}`}</title>
+                      </polygon>
+                    )}
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+        {points.map((point, index) => (
+          <text
+            key={`label-${point.label}`}
+            x={x(index)}
+            y={plot.bottom + 27}
+            fill="rgba(255,255,255,0.7)"
+            fontSize="11"
+            textAnchor="middle"
+          >
+            {point.label}
+          </text>
+        ))}
+      </svg>
     </Box>
   );
 }
@@ -270,9 +470,29 @@ export default function StatisticsPage() {
       {
         year: number;
         completedGames: number;
+        addedGames: number;
         droppedGames: number;
       }
     >();
+
+    for (const game of stats?.additionTimeline ?? []) {
+      if (
+        selectedStore !== null &&
+        (game.store?.trim() || "No store") !== selectedStore
+      ) {
+        continue;
+      }
+
+      const gameYear = new Date(game.date).getUTCFullYear();
+      const totals = years.get(gameYear) ?? {
+        year: gameYear,
+        completedGames: 0,
+        addedGames: 0,
+        droppedGames: 0,
+      };
+      totals.addedGames += 1;
+      years.set(gameYear, totals);
+    }
 
     for (const game of stats?.annualTimeline ?? []) {
       if (!matchesLibraryFilter(game, selectedLibraryFilter)) continue;
@@ -287,6 +507,7 @@ export default function StatisticsPage() {
       const totals = years.get(gameYear) ?? {
         year: gameYear,
         completedGames: 0,
+        addedGames: 0,
         droppedGames: 0,
       };
       if (game.status === "COMPLETED") totals.completedGames += 1;
@@ -301,8 +522,22 @@ export default function StatisticsPage() {
     const months = Array.from({ length: 12 }, (_, index) => ({
       name: stats?.monthlyCompleted[index]?.name ?? String(index + 1),
       completedGames: 0,
+      addedGames: 0,
       droppedGames: 0,
     }));
+
+    for (const game of stats?.additionTimeline ?? []) {
+      const date = new Date(game.date);
+      if (
+        (year !== null && date.getUTCFullYear() !== year) ||
+        (selectedStore !== null &&
+          (game.store?.trim() || "No store") !== selectedStore)
+      ) {
+        continue;
+      }
+
+      months[date.getUTCMonth()].addedGames += 1;
+    }
 
     for (const game of stats?.completionTimeline ?? []) {
       if (!matchesLibraryFilter(game, selectedLibraryFilter)) continue;
@@ -319,7 +554,7 @@ export default function StatisticsPage() {
     }
 
     return months;
-  }, [selectedLibraryFilter, selectedStore, stats]);
+  }, [selectedLibraryFilter, selectedStore, stats, year]);
 
   const periodLabel =
     year === null
@@ -327,30 +562,6 @@ export default function StatisticsPage() {
       : selectedMonth === null
         ? String(year)
         : `${stats?.monthlyCompleted[selectedMonth]?.name ?? selectedMonth + 1} ${year}`;
-
-  const maxAnnualCount = useMemo(
-    () =>
-      Math.max(
-        ...annualSummary.flatMap((item) => [
-          item.completedGames,
-          item.droppedGames,
-        ]),
-        1,
-      ),
-    [annualSummary],
-  );
-
-  const maxMonthlyCount = useMemo(
-    () =>
-      Math.max(
-        ...monthlySummary.flatMap((month) => [
-          month.completedGames,
-          month.droppedGames,
-        ]),
-        1,
-      ),
-    [monthlySummary],
-  );
 
   return (
     <Box minH="100vh" position="relative" overflow="hidden">
@@ -518,172 +729,52 @@ export default function StatisticsPage() {
                     </Text>
                   </Box>
                 </Flex>
-                <HStack gap={4} mb={3} fontSize="xs" opacity={0.75}>
-                  <HStack gap={1}>
-                    <Box w="8px" h="8px" borderRadius="sm" bg="teal.300" />
-                    <Text>Completed</Text>
-                  </HStack>
-                  <HStack gap={1}>
-                    <Box w="8px" h="8px" borderRadius="sm" bg="red.300" />
-                    <Text>Dropped</Text>
-                  </HStack>
+                <HStack gap={4} mb={3} fontSize="xs" opacity={0.75} wrap="wrap">
+                  {TREND_SERIES.map((series) => (
+                    <HStack key={series.key} gap={1}>
+                      <Box
+                        w="8px"
+                        h="8px"
+                        borderRadius="full"
+                        bg={series.color}
+                      />
+                      <Text>{series.label}</Text>
+                    </HStack>
+                  ))}
                 </HStack>
-                {year === null ? (
-                  <Grid
-                    h="210px"
-                    alignItems="end"
-                    gap={{ base: 1, md: 2 }}
-                    w="full"
-                    minW={0}
-                    overflowX="auto"
-                    templateColumns={`repeat(${Math.max(annualSummary.length, 1)}, minmax(0, 1fr))`}
-                  >
-                    {annualSummary.map((yearStats) => (
-                      <Stack
-                        key={yearStats.year}
-                        gap={1}
-                        align="center"
-                        w="full"
-                        minW={0}
-                        h="full"
-                        justify="end"
-                        cursor="pointer"
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`${yearStats.year}: ${yearStats.completedGames} completed, ${yearStats.droppedGames} dropped`}
-                        onClick={() => {
-                          setSelectedMonth(null);
-                          setYear(yearStats.year);
-                        }}
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            setSelectedMonth(null);
-                            setYear(yearStats.year);
-                          }
-                        }}
-                      >
-                        <Text fontSize="xs">
-                          {yearStats.completedGames}/{yearStats.droppedGames}
-                        </Text>
-                        <Flex
-                          align="end"
-                          justify="center"
-                          gap={1}
-                          h="140px"
-                          w="full"
-                        >
-                          <Box
-                            w="40%"
-                            minW="4px"
-                            maxW="24px"
-                            h={`${Math.max((yearStats.completedGames / maxAnnualCount) * 100, yearStats.completedGames ? 5 : 2)}%`}
-                            minH="3px"
-                            borderRadius="sm"
-                            bg="teal.300"
-                            title={`${yearStats.year}: ${yearStats.completedGames} completed`}
-                          />
-                          <Box
-                            w="40%"
-                            minW="4px"
-                            maxW="24px"
-                            h={`${Math.max((yearStats.droppedGames / maxAnnualCount) * 100, yearStats.droppedGames ? 5 : 2)}%`}
-                            minH="3px"
-                            borderRadius="sm"
-                            bg="red.300"
-                            title={`${yearStats.year}: ${yearStats.droppedGames} dropped`}
-                          />
-                        </Flex>
-                        <Text fontSize="xs" opacity={0.7}>
-                          {yearStats.year}
-                        </Text>
-                      </Stack>
-                    ))}
-                    {annualSummary.length === 0 && (
-                      <Text opacity={0.65}>
-                        No closed games with a completion date.
-                      </Text>
-                    )}
-                  </Grid>
+                {year === null && annualSummary.length === 0 ? (
+                  <Text opacity={0.65}>
+                    No games with added or completion dates.
+                  </Text>
                 ) : (
-                  <Grid
-                    h="210px"
-                    alignItems="end"
-                    gap={{ base: 1, md: 2 }}
-                    w="full"
-                    minW={0}
-                    overflowX="auto"
-                    templateColumns="repeat(12, minmax(0, 1fr))"
-                  >
-                    {monthlySummary.map((monthStats, index) => (
-                      <Stack
-                        key={index}
-                        gap={1}
-                        align="center"
-                        w="full"
-                        minW={0}
-                        h="full"
-                        justify="end"
-                        cursor="pointer"
-                        role="button"
-                        tabIndex={0}
-                        aria-label={`${monthStats.name}: ${monthStats.completedGames} completed, ${monthStats.droppedGames} dropped`}
-                        aria-pressed={selectedMonth === index}
-                        onClick={() =>
-                          setSelectedMonth((current) =>
-                            current === index ? null : index,
-                          )
-                        }
-                        onKeyDown={(event) => {
-                          if (event.key === "Enter" || event.key === " ") {
-                            event.preventDefault();
-                            setSelectedMonth((current) =>
-                              current === index ? null : index,
-                            );
-                          }
-                        }}
-                      >
-                        <Text fontSize="xs">
-                          {monthStats.completedGames}/{monthStats.droppedGames}
-                        </Text>
-                        <Flex
-                          align="end"
-                          justify="center"
-                          gap={1}
-                          h="140px"
-                          w="full"
-                        >
-                          <Box
-                            w="40%"
-                            minW="4px"
-                            maxW="24px"
-                            h={`${Math.max((monthStats.completedGames / maxMonthlyCount) * 100, monthStats.completedGames ? 5 : 2)}%`}
-                            minH="3px"
-                            borderRadius="sm"
-                            bg={
-                              selectedMonth === index
-                                ? "orange.300"
-                                : "teal.300"
-                            }
-                            title={`${monthStats.name}: ${monthStats.completedGames} completed`}
-                          />
-                          <Box
-                            w="40%"
-                            minW="4px"
-                            maxW="24px"
-                            h={`${Math.max((monthStats.droppedGames / maxMonthlyCount) * 100, monthStats.droppedGames ? 5 : 2)}%`}
-                            minH="3px"
-                            borderRadius="sm"
-                            bg="red.300"
-                            title={`${monthStats.name}: ${monthStats.droppedGames} dropped`}
-                          />
-                        </Flex>
-                        <Text fontSize="xs" opacity={0.7}>
-                          {monthStats.name.slice(0, 3)}
-                        </Text>
-                      </Stack>
-                    ))}
-                  </Grid>
+                  <TrendLineChart
+                    points={
+                      year === null
+                        ? annualSummary.map((item) => ({
+                            label: String(item.year),
+                            completedGames: item.completedGames,
+                            droppedGames: item.droppedGames,
+                            addedGames: item.addedGames,
+                          }))
+                        : monthlySummary.map((item) => ({
+                            label: item.name.slice(0, 3),
+                            completedGames: item.completedGames,
+                            droppedGames: item.droppedGames,
+                            addedGames: item.addedGames,
+                          }))
+                    }
+                    selectedIndex={year === null ? null : selectedMonth}
+                    onSelect={(index) => {
+                      if (year === null) {
+                        setSelectedMonth(null);
+                        setYear(annualSummary[index].year);
+                      } else {
+                        setSelectedMonth((current) =>
+                          current === index ? null : index,
+                        );
+                      }
+                    }}
+                  />
                 )}
               </Box>
 
