@@ -141,6 +141,10 @@ function TrendLineChart({
     ]),
     1,
   );
+  const [hoveredPoint, setHoveredPoint] = useState<{
+    index: number;
+    seriesKey: (typeof TREND_SERIES)[number]["key"];
+  } | null>(null);
   const x = (index: number) =>
     points.length === 1
       ? (plot.left + plot.right) / 2
@@ -233,6 +237,12 @@ function TrendLineChart({
                   "aria-label": `${point.label}: ${value} ${series.label.toLowerCase()}`,
                   onClick: activate,
                   onKeyDown: handleKeyDown,
+                  onMouseEnter: () =>
+                    setHoveredPoint({ index, seriesKey: series.key }),
+                  onMouseLeave: () => setHoveredPoint(null),
+                  onFocus: () =>
+                    setHoveredPoint({ index, seriesKey: series.key }),
+                  onBlur: () => setHoveredPoint(null),
                   style: { cursor: "pointer" },
                 };
 
@@ -292,6 +302,61 @@ function TrendLineChart({
             </g>
           );
         })}
+        {hoveredPoint && points[hoveredPoint.index] && (
+          <g pointerEvents="none">
+            {(() => {
+              const point = points[hoveredPoint.index];
+              const pointY = y(point[hoveredPoint.seriesKey]);
+              const tooltipWidth = 160;
+              const tooltipHeight = 82;
+              const tooltipX = Math.max(
+                4,
+                Math.min(x(hoveredPoint.index) + 12, width - tooltipWidth - 4),
+              );
+              const tooltipY = Math.max(
+                4,
+                Math.min(
+                  pointY - tooltipHeight - 10,
+                  plot.bottom - tooltipHeight - 4,
+                ),
+              );
+
+              return (
+                <>
+                  <rect
+                    x={tooltipX}
+                    y={tooltipY}
+                    width={tooltipWidth}
+                    height={tooltipHeight}
+                    rx="6"
+                    fill="#1a202c"
+                    stroke="#718096"
+                  />
+                  <text
+                    x={tooltipX + 10}
+                    y={tooltipY + 18}
+                    fill="white"
+                    fontSize="12"
+                    fontWeight="bold"
+                  >
+                    {point.label}
+                  </text>
+                  {TREND_SERIES.map((series, index) => (
+                    <text
+                      key={series.key}
+                      x={tooltipX + 10}
+                      y={tooltipY + 37 + index * 14}
+                      fill={series.color}
+                      fontSize="11"
+                    >
+                      {series.label}: {point[series.key]}
+                    </text>
+                  ))}
+                </>
+              );
+            })()}
+          </g>
+        )}
         {points.map((point, index) => (
           <text
             key={`label-${point.label}`}
