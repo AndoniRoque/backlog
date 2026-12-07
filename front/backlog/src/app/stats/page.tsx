@@ -173,8 +173,7 @@ function TrendLineChart({
         )}
         {[0, 1, 2, 3, 4].map((step) => {
           const value = Math.round((maxValue * (4 - step)) / 4);
-          const yPosition =
-            plot.top + (step / 4) * (plot.bottom - plot.top);
+          const yPosition = plot.top + (step / 4) * (plot.bottom - plot.top);
 
           return (
             <g key={step}>
@@ -734,18 +733,13 @@ export default function StatisticsPage() {
               templateColumns={{
                 base: "1fr 1fr",
                 md: "repeat(3, 1fr)",
-                xl: "repeat(6, 1fr)",
+                xl: "repeat(5, 1fr)",
               }}
               gap={3}
             >
               <StatCard
-                label="Games added"
-                value={periodAdditions.length}
-                detail={`added to your library in ${periodLabel}`}
-              />
-              <StatCard
-                label="Completed / Dropped"
-                value={`${periodSummary.completedGames} / ${periodSummary.droppedGames}`}
+                label="Completed / Dropped / Total"
+                value={`${periodSummary.completedGames} / ${periodSummary.droppedGames} / ${periodSummary.completedGames + periodSummary.droppedGames}`}
                 detail={`games closed in ${periodLabel}`}
               />
               <StatCard
@@ -764,13 +758,9 @@ export default function StatisticsPage() {
                 detail={`${stats.summary.playingGames} currently playing`}
               />
               <StatCard
-                label="Completed / added"
-                value={
-                  periodCompletionRatio === null
-                    ? "—"
-                    : `${(periodCompletionRatio * 100).toFixed(1)}%`
-                }
-                detail={`${periodCompletedCount} completed / ${periodAdditions.length} added in ${periodLabel}`}
+                label="Games added"
+                value={periodAdditions.length}
+                detail={`added to your library in ${periodLabel}`}
               />
             </Grid>
 
@@ -843,12 +833,30 @@ export default function StatisticsPage() {
                 )}
               </Box>
 
-              <Box p={4} borderWidth="1px" borderRadius="lg">
-                <Heading size="sm">Where you play</Heading>
+              <Box p={4} borderWidth="1px" borderRadius="lg" h={"full"}>
+                <Heading size="sm">Platform</Heading>
                 <Text fontSize="sm" opacity={0.65} mb={4}>
                   Completed / dropped in {periodLabel}
                 </Text>
-                <Stack gap={3} maxH="240px" overflowY="auto" pr={2}>
+                <Stack
+                  gap={3}
+                  maxH="280px"
+                  overflowY="auto"
+                  pr={2}
+                  css={{
+                    scrollbarWidth: "thin",
+                    scrollbarColor: "rgba(255, 255, 255, 0.22) transparent",
+                    "&::-webkit-scrollbar": { width: "5px" },
+                    "&::-webkit-scrollbar-track": { background: "transparent" },
+                    "&::-webkit-scrollbar-thumb": {
+                      background: "rgba(255, 255, 255, 0.22)",
+                      borderRadius: "full",
+                    },
+                    "&::-webkit-scrollbar-thumb:hover": {
+                      background: "rgba(255, 255, 255, 0.38)",
+                    },
+                  }}
+                >
                   {periodByStore.map((store) => {
                     const totalGames =
                       store.completedGames + store.droppedGames;
@@ -949,7 +957,24 @@ export default function StatisticsPage() {
                     </Button>
                   )}
                 </Flex>
-                <Stack gap={2} maxH="340px" overflowY="auto">
+                <Stack
+                  gap={2}
+                  maxH="340px"
+                  overflowY="auto"
+                  css={{
+                    scrollbarWidth: "thin",
+                    scrollbarColor: "rgba(255, 255, 255, 0.22) transparent",
+                    "&::-webkit-scrollbar": { width: "5px" },
+                    "&::-webkit-scrollbar-track": { background: "transparent" },
+                    "&::-webkit-scrollbar-thumb": {
+                      background: "rgba(255, 255, 255, 0.22)",
+                      borderRadius: "full",
+                    },
+                    "&::-webkit-scrollbar-thumb:hover": {
+                      background: "rgba(255, 255, 255, 0.38)",
+                    },
+                  }}
+                >
                   {selectedLibraryFilter === "ADDED" ? (
                     selectedAdditions.length ? (
                       selectedAdditions.map((game) => (
