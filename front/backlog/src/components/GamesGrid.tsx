@@ -6,15 +6,16 @@ import { apiGet, apiSend } from "@/lib/api";
 import { Game } from "@/lib/types";
 import GameCard from "./GameCard";
 import {
+  GAME_GENRE_OPTIONS,
   STATUS_OPTIONS,
   PRIORITY_OPTIONS,
   type PriorityOption,
   type StatusOption,
 } from "@/lib/gameOptions";
 import SearchInput, {
-  HoursRange,
-  SortBy,
-  SortDir,
+  type HoursRange,
+  type SortBy,
+  type SortDir,
 } from "./SearchInput";
 
 const PRIORITY_LABEL: Record<PriorityOption, string> = {
@@ -109,6 +110,7 @@ export function GamesGrid({
   const hasLoadedRef = useRef(false);
 
   const [selectedStatuses, setSelectedStatuses] = useState<StatusOption[]>([]);
+  const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
 
   const [selectedPriorities, setSelectedPriorities] = useState<
     PriorityOption[]
@@ -117,6 +119,16 @@ export function GamesGrid({
   const hoursMax = data.reduce(
     (max, game) => Math.max(max, game.estimatedHours ?? 0),
     hoursRange?.[1] ?? 1,
+  );
+  const genreOptions = useMemo(
+    () =>
+      Array.from(
+        new Set([
+          ...GAME_GENRE_OPTIONS,
+          ...data.flatMap((game) => game.genres ?? []),
+        ]),
+      ).sort((a, b) => a.localeCompare(b)),
+    [data],
   );
 
   const query = useMemo(
@@ -212,9 +224,14 @@ export function GamesGrid({
             ? true
             : gamePriorities.some((p) => selectedPriorities.includes(p));
 
+      const genreOk =
+        selectedGenres.length === 0 ||
+        (g.genres ?? []).some((genre) => selectedGenres.includes(genre));
+
       return (
         priorityOk &&
         statusOk &&
+        genreOk &&
         matchesHoursRange(g.estimatedHours, hoursRange)
       );
     });
@@ -249,6 +266,7 @@ export function GamesGrid({
     data,
     selectedStatuses,
     selectedPriorities,
+    selectedGenres,
     hoursRange,
     sortBy,
     sortDir,
@@ -268,6 +286,12 @@ export function GamesGrid({
     // Para cada juego, contamos status y prioridad respetando los filtros activos.
     for (const g of rows) {
       if (!matchesHoursRange(g.estimatedHours, hoursRange)) continue;
+      if (
+        selectedGenres.length > 0 &&
+        !(g.genres ?? []).some((genre) => selectedGenres.includes(genre))
+      ) {
+        continue;
+      }
 
       const gamePriorities = getGamePriorities(g);
 
@@ -315,7 +339,7 @@ export function GamesGrid({
     }
 
     return { statusCounts, priorityCounts };
-  }, [data, selectedPriorities, selectedStatuses, hoursRange]);
+  }, [data, selectedPriorities, selectedStatuses, selectedGenres, hoursRange]);
 
   useEffect(() => {
     setVisibleCount(20);
@@ -395,6 +419,18 @@ export function GamesGrid({
           hoursRange={hoursRange}
           hoursMax={hoursMax}
           onHoursRangeChange={setHoursRange}
+          genreOptions={genreOptions}
+          selectedGenres={selectedGenres}
+          onGenreToggle={(genre, checked) =>
+            setSelectedGenres((current) =>
+              checked
+                ? current.includes(genre)
+                  ? current
+                  : [...current, genre]
+                : current.filter((value) => value !== genre),
+            )
+          }
+          onClearGenreFilters={() => setSelectedGenres([])}
         />
       </HStack>
 
@@ -419,6 +455,7 @@ export function GamesGrid({
               <GameCard
                 key={g.igdbId ?? g.title}
                 {...g}
+                genreOptions={genreOptions}
                 handleAddToQueue={handleAddToQueue}
                 onGamePatched={handleGamePatched}
                 onGameDeleted={handleGameDeleted}

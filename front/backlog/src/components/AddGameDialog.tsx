@@ -1,13 +1,22 @@
 "use client";
 
 import {
+  GAME_GENRE_OPTIONS,
   PRIORITY_OPTIONS,
   STATUS_OPTIONS,
   StatusOption,
   STORE_OPTIONS,
 } from "@/lib/gameOptions";
 import type { Game } from "@/lib/types";
-import { Button, Dialog, Field, Input, NativeSelect } from "@chakra-ui/react";
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  Field,
+  Flex,
+  Input,
+  NativeSelect,
+} from "@chakra-ui/react";
 
 export type StoreOption = (typeof STORE_OPTIONS)[number];
 export type PriorityOption = (typeof PRIORITY_OPTIONS)[number];
@@ -25,6 +34,9 @@ type Props = {
   onStatusChange?: (s: StatusOption) => void;
   estimatedHours: number | "";
   onEstimatedHoursChange: (v: number | "") => void;
+  genreOptions?: string[];
+  genres?: string[];
+  onGenresChange?: (genres: string[]) => void;
   completedAt?: string;
   onCompletedAtChange?: (v: string) => void;
   onConfirm: () => void;
@@ -45,12 +57,19 @@ export default function AddGameDialog({
   onStatusChange,
   estimatedHours,
   onEstimatedHoursChange,
+  genreOptions = [],
+  genres = [],
+  onGenresChange,
   completedAt = "",
   onCompletedAtChange = () => {},
   onConfirm,
   onCancel,
   isSaving,
 }: Props) {
+  const availableGenreOptions = Array.from(
+    new Set([...GAME_GENRE_OPTIONS, ...genreOptions, ...genres]),
+  ).sort((a, b) => a.localeCompare(b));
+
   return (
     <Dialog.Root
       open={open}
@@ -123,6 +142,34 @@ export default function AddGameDialog({
                   </NativeSelect.Field>
                   <NativeSelect.Indicator />
                 </NativeSelect.Root>
+              </Field.Root>
+            )}
+
+            {mode === "edit" && (
+              <Field.Root mb="4">
+                <Field.Label>Genres</Field.Label>
+                <Flex gap={3} wrap="wrap" maxH="160px" overflowY="auto">
+                  {availableGenreOptions.map((genre) => (
+                    <Checkbox.Root
+                      key={genre}
+                      size="sm"
+                      checked={genres.includes(genre)}
+                      onCheckedChange={({ checked }) => {
+                        onGenresChange?.(
+                          checked === true
+                            ? [...genres, genre]
+                            : genres.filter((value) => value !== genre),
+                        );
+                      }}
+                    >
+                      <Checkbox.HiddenInput />
+                      <Checkbox.Control>
+                        <Checkbox.Indicator />
+                      </Checkbox.Control>
+                      <Checkbox.Label>{genre}</Checkbox.Label>
+                    </Checkbox.Root>
+                  ))}
+                </Flex>
               </Field.Root>
             )}
 

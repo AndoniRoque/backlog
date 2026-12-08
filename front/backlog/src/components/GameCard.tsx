@@ -23,6 +23,7 @@ import { apiSend } from "@/lib/api";
 import { Tooltip } from "./ui/tooltip";
 
 type Props = Game & {
+  genreOptions: string[];
   handleAddToQueue: (igdbId: number) => void;
   onGamePatched?: (updated: Game) => void;
   onGameDeleted?: (igdbId: number) => void;
@@ -55,6 +56,7 @@ export default function GameCard(props: Props) {
     status as StatusOption,
   );
   const [formHours, setFormHours] = useState<number | "">(estimatedHours ?? "");
+  const [formGenres, setFormGenres] = useState<string[]>(props.genres ?? []);
   const [formCompletedAt, setFormCompletedAt] = useState("");
 
   function dateInputValue(value: string | null) {
@@ -67,6 +69,7 @@ export default function GameCard(props: Props) {
     setFormPriority((priority as PriorityOption) ?? "MAYBE_SOMEDAY");
     setFormStatus((status as StatusOption) ?? "BACKLOG");
     setFormHours(estimatedHours ?? "");
+    setFormGenres(props.genres ?? []);
     setFormCompletedAt(dateInputValue(props.completedAt));
     setEditOpen(true);
   }
@@ -88,6 +91,7 @@ export default function GameCard(props: Props) {
         store: formStore,
         priority: formPriority,
         estimatedHours: formHours === "" ? null : formHours,
+        genres: formGenres,
         completedAt: formCompletedAt || null,
         status: formStatus,
       });
@@ -97,6 +101,7 @@ export default function GameCard(props: Props) {
         store: formStore,
         priority: formPriority,
         estimatedHours: formHours === "" ? null : formHours,
+        genres: formGenres,
         completedAt: formCompletedAt
           ? `${formCompletedAt}T12:00:00.000Z`
           : null,
@@ -116,7 +121,15 @@ export default function GameCard(props: Props) {
   }
 
   return (
-    <Box p={3} borderWidth="1px" borderRadius="lg" position="relative">
+    <Box
+      p={3}
+      borderWidth="1px"
+      borderRadius="lg"
+      position="relative"
+      h="100%"
+      display="flex"
+      flexDirection="column"
+    >
       {/* store icon */}
       <Box
         position="absolute"
@@ -136,19 +149,24 @@ export default function GameCard(props: Props) {
       </Box>
 
       {/* top content */}
-      <Flex gap={3} align="stretch">
+      <Flex gap={3} align="stretch" flex={1}>
         {/* text */}
         <Stack gap={2} minW={0} flex={1}>
           <VStack justify={"space-between"} h={"full"}>
             <Box>
-              <Tooltip content={title}>
+              <Tooltip
+                content={
+                  title +
+                  (typeof releaseYear === "number" ? ` (${releaseYear})` : "")
+                }
+              >
                 <Text fontWeight="bold" truncate lineClamp="2">
                   {title}
                   {typeof releaseYear === "number" ? ` (${releaseYear})` : ""}
                 </Text>
               </Tooltip>
 
-              <HStack wrap="wrap" gap={2}>
+              <HStack wrap="wrap" gap={2} mt={1}>
                 {priority ? (
                   <Badge>{priority.replaceAll("_", " ")}</Badge>
                 ) : (
@@ -157,43 +175,67 @@ export default function GameCard(props: Props) {
                 <Badge>{status ?? "BACKLOG"}</Badge>
               </HStack>
             </Box>
-            <Flex justify="space-between" w="full" align="center">
+            <Flex justify="space-between" w="full" align="center" gap={2}>
               {estimatedHours ? (
                 <Tooltip content={`${estimatedHours} hours`}>
-                  <HStack gap={1} aria-label={`${estimatedHours} hours`}>
+                  <HStack
+                    gap={1}
+                    aria-label={`${estimatedHours} hours`}
+                    flexShrink={0}
+                  >
                     <Text>{estimatedHours} Hr.</Text>
                   </HStack>
                 </Tooltip>
               ) : (
-                <Text w="full">-</Text>
+                <Text flexShrink={0}>-</Text>
               )}
             </Flex>
           </VStack>
         </Stack>
 
         {/* cover */}
-        <Box
-          flexShrink={0}
-          w={{ base: "92px", md: "110px" }}
-          h={{ base: "128px", md: "148px" }}
-          borderRadius="md"
-          overflow="hidden"
-          bg="blackAlpha.200"
-        >
-          {coverUrl ? (
-            <Image
-              src={coverUrl}
-              alt={`${title} cover`}
-              w="100%"
-              h="100%"
-              objectFit="cover"
-            />
-          ) : null}
-        </Box>
+        <VStack flexShrink={0} w={{ base: "92px", md: "110px" }} gap={0}>
+          <Box
+            w="full"
+            h={{ base: "128px", md: "148px" }}
+            borderTopRadius="md"
+            borderBottomRadius="0"
+            overflow="hidden"
+            bg="blackAlpha.200"
+          >
+            {coverUrl ? (
+              <Image
+                src={coverUrl}
+                alt={`${title} cover`}
+                w="100%"
+                h="100%"
+                objectFit="cover"
+              />
+            ) : null}
+          </Box>
+          <Flex
+            w="full"
+            h={6}
+            px={2}
+            align="center"
+            justify="center"
+            overflow="hidden"
+            borderTopRadius="0"
+            borderBottomRadius="sm"
+            bg={props.genres?.length ? "white" : "transparent"}
+            color="gray.800"
+          >
+            {!!props.genres?.length && (
+              <Text fontSize="xs" fontWeight="medium" truncate>
+                {props.genres[0]}
+              </Text>
+            )}
+          </Flex>
+        </VStack>
       </Flex>
 
       {/* actions */}
-      <Flex w="full" justify="space-between" gap={2} mt={3}>
+      <Flex w="full" justify="space-between" gap={2} mt="auto" pt={3}>
         <IconButton
           aria-label="Edit game"
           variant="outline"
@@ -247,6 +289,9 @@ export default function GameCard(props: Props) {
         onStatusChange={setFormStatus}
         estimatedHours={formHours}
         onEstimatedHoursChange={setFormHours}
+        genreOptions={props.genreOptions}
+        genres={formGenres}
+        onGenresChange={setFormGenres}
         completedAt={formCompletedAt}
         onCompletedAtChange={setFormCompletedAt}
         onConfirm={confirmEdit}

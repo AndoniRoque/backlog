@@ -152,6 +152,7 @@ export default function GameViewDialog({
                     <StoreIcon name={game.store} />
                   </Flex>
                   <InfoRow label="Developers" value={game.developers} />
+                  <InfoRow label="Genres" value={game.genres} />
                   <InfoRow
                     label="Estimated hours"
                     value={`${game.estimatedHours ?? 0} hs.`}

@@ -23,6 +23,7 @@ export type Game = {
   queuePosition: number | null;
   summary?: string | null;
   developers?: string[] | null;
+  genres?: string[];
 };
 
 export type GameActivity = {

@@ -24,6 +24,10 @@ type Props = {
   hoursRange: HoursRange | null;
   hoursMax: number;
   onHoursRangeChange: (next: HoursRange | null) => void;
+  genreOptions: string[];
+  selectedGenres: string[];
+  onGenreToggle: (genre: string, checked: boolean) => void;
+  onClearGenreFilters: () => void;
 };
 
 function sortLabel(sortBy: SortBy | null, sortDir: SortDir) {
@@ -43,6 +47,10 @@ export default function SearchInput({
   hoursRange,
   hoursMax,
   onHoursRangeChange,
+  genreOptions,
+  selectedGenres,
+  onGenreToggle,
+  onClearGenreFilters,
 }: Props) {
   function cycleSort(nextSortBy: SortBy) {
     if (sortBy !== nextSortBy) {
@@ -73,7 +81,7 @@ export default function SearchInput({
         w={{ base: "full", md: "xs" }}
       />
 
-      <Menu.Root>
+      <Menu.Root closeOnSelect={false}>
         <Menu.Trigger asChild>
           <IconButton
             aria-label={sortLabel(sortBy, sortDir)}
@@ -86,7 +94,7 @@ export default function SearchInput({
 
         <Portal>
           <Menu.Positioner>
-            <Menu.Content minW="300px">
+            <Menu.Content minW="300px" maxH="80vh" overflowY="auto">
               <Menu.ItemGroup>
                 {sortItems.map((item) => {
                   const active = sortBy === item.value;
@@ -155,6 +163,34 @@ export default function SearchInput({
                     </Slider.Root>
                   </Box>
                 </Menu.ItemGroup>
+              </Menu.ItemGroup>
+
+              <Menu.Separator />
+
+              <Menu.ItemGroup>
+                <Text fontSize="sm" opacity={0.7}>
+                  Genres (match any selected)
+                </Text>
+                {genreOptions.map((genre) => (
+                  <Menu.CheckboxItem
+                    key={genre}
+                    value={`genre-${genre}`}
+                    checked={selectedGenres.includes(genre)}
+                    onCheckedChange={(checked) =>
+                      onGenreToggle(genre, checked === true)
+                    }
+                  >
+                    {genre}
+                  </Menu.CheckboxItem>
+                ))}
+                {selectedGenres.length > 0 && (
+                  <Menu.Item
+                    value="clear-genres"
+                    onClick={onClearGenreFilters}
+                  >
+                    Clear genre filters
+                  </Menu.Item>
+                )}
               </Menu.ItemGroup>
             </Menu.Content>
           </Menu.Positioner>
