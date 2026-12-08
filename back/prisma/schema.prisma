@@ -41,6 +41,7 @@ model Game {
   igdbId     Int?     @unique
   summary    String?
   developers String[] @default([])
+  genres     String[] @default([])
   coverUrl   String?
   heroUrl    String?
 

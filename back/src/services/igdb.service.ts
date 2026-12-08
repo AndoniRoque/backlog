@@ -16,6 +16,40 @@ function igdbImageUrl(imageId: string, size: string = "t_cover_big") {
   return `https://images.igdb.com/igdb/image/upload/${size}/${imageId}.jpg`;
 }
 
+function relationNames(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+
+  return value.flatMap((item) => {
+    if (typeof item !== "object" || item === null || !("name" in item)) {
+      return [];
+    }
+
+    return typeof item.name === "string" ? [item.name] : [];
+  });
+}
+
+function extractGenres(game: { genres?: unknown; themes?: unknown }): string[] {
+  const aliases: Record<string, string> = {
+    "role-playing (rpg)": "RPG",
+    "platform": "Platformer",
+    "simulator": "Simulation",
+    "sport": "Sports",
+  };
+  const relevantThemes = relationNames(game.themes).filter((theme) =>
+    ["action", "horror", "survival"].includes(theme.toLowerCase()),
+  );
+  const names = [...relationNames(game.genres), ...relevantThemes]
+    .map((name) => {
+      const label = name.trim().replace(/\s+/g, " ");
+      return aliases[label.toLowerCase()] ?? label;
+    })
+    .filter(Boolean);
+
+  return Array.from(
+    new Map(names.map((name) => [name.toLowerCase(), name])).values(),
+  );
+}
+
 async function fetchDevelopers(involvedCompaniesIds: number[]) {
   if (!involvedCompaniesIds.length) return [];
   const unique = Array.from(new Set(involvedCompaniesIds)).slice(0, 500);
@@ -115,7 +149,7 @@ export async function searchGames(name: string) {
 }
 
 export async function searchGameInfo(igdbId: number) {
-  const query = `fields id, name, artworks, first_release_date, cover.image_id, summary, involved_companies; where id = ${igdbId}; limit 1;`;
+  const query = `fields id, name, artworks, first_release_date, cover.image_id, summary, involved_companies, genres.name, themes.name; where id = ${igdbId}; limit 1;`;
   // const query = `search "${safe}"; fields id, name, first_release_date; limit 20; `;
 
   const result = await igdbGames(BASE_URL, query);
@@ -175,5 +209,13 @@ export async function searchGameInfo(igdbId: number) {
     coverUrl,
     heroUrl,
     developers,
+    genres: extractGenres(game),
   };
+}
+
+export async function fetchGameGenres(igdbId: number): Promise<string[] | null> {
+  const query = `fields id, genres.name, themes.name; where id = ${igdbId}; limit 1;`;
+  const result = await igdbGames(BASE_URL, query);
+  const game = result?.[0];
+  return game ? extractGenres(game) : null;
 }

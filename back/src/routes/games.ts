@@ -116,6 +116,7 @@ r.patch("/:igdbId", async (req, res) => {
     summary,
     releaseYear,
     developers,
+    genres,
     store,
     estimatedHours,
     personalNote,
@@ -127,12 +128,27 @@ r.patch("/:igdbId", async (req, res) => {
   if (isNaN(parseInt(igdbId)))
     return res.status(400).json({ error: "Invalid game ID" });
 
+  if (
+    genres !== undefined &&
+    (!Array.isArray(genres) ||
+      genres.length > 30 ||
+      genres.some(
+        (genre) =>
+          typeof genre !== "string" ||
+          genre.trim().length === 0 ||
+          genre.trim().length > 50,
+      ))
+  ) {
+    return res.status(400).json({ error: "Invalid genres value" });
+  }
+
   try {
     const updated = await gamesService.updateGameDetails(parseInt(igdbId), {
       title,
       summary,
       releaseYear,
       developers,
+      genres,
       store,
       estimatedHours,
       personalNote,

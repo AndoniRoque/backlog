@@ -39,6 +39,7 @@ export async function addFromIgdb(input: {
       coverUrl: details.coverUrl,
       heroUrl: details.heroUrl,
       developers: details.developers,
+      genres: details.genres,
       store: input.store,
       priority: (input.priority || "MAYBE_SOMEDAY") as PriorityTag,
       estimatedHours: input.estimatedHours,
@@ -143,6 +144,7 @@ export async function updateGameDetails(
     summary?: string;
     releaseYear?: number;
     developers?: string[];
+    genres?: string[];
     store?: string;
     estimatedHours?: number;
     personalNote?: string | null;
@@ -166,6 +168,11 @@ export async function updateGameDetails(
   if (details.summary) updateData.summary = details.summary;
   if (details.releaseYear) updateData.releaseYear = details.releaseYear;
   if (details.developers) updateData.developers = details.developers;
+  if (details.genres !== undefined) {
+    updateData.genres = Array.from(
+      new Set(details.genres.map((genre) => genre.trim()).filter(Boolean)),
+    );
+  }
   if (details.store) updateData.store = details.store;
   if (details.estimatedHours) updateData.estimatedHours = details.estimatedHours;
   if (details.personalNote !== undefined) {
