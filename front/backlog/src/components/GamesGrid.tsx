@@ -11,7 +11,11 @@ import {
   type PriorityOption,
   type StatusOption,
 } from "@/lib/gameOptions";
-import SearchInput, { HoursFilter, SortBy, SortDir } from "./SearchInput";
+import SearchInput, {
+  HoursRange,
+  SortBy,
+  SortDir,
+} from "./SearchInput";
 
 const PRIORITY_LABEL: Record<PriorityOption, string> = {
   MAYBE_SOMEDAY: "Maybe Someday",
@@ -69,12 +73,14 @@ const FILTERS: FilterItem[] = [
   ),
 ];
 
-function matchesHoursFilter(hours: number | null, filter: HoursFilter) {
-  if (filter === "all") return true;
-  if (hours === null) return false;
-  if (filter === "short") return hours <= 10;
-  if (filter === "medium") return hours > 10 && hours <= 30;
-  return hours > 30;
+function matchesHoursRange(
+  hours: number | null,
+  range: HoursRange | null,
+) {
+  return (
+    range === null ||
+    (hours !== null && hours >= range[0] && hours <= range[1])
+  );
 }
 
 function getGamePriorities(g: Game): PriorityOption[] {
@@ -98,7 +104,7 @@ export function GamesGrid({
   const [data, setData] = useState<Game[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
-  const [sortBy, setSortBy] = useState<SortBy>("title");
+  const [sortBy, setSortBy] = useState<SortBy | null>(null);
   const [sortDir, setSortDir] = useState<SortDir>("asc");
   const hasLoadedRef = useRef(false);
 
@@ -107,7 +113,11 @@ export function GamesGrid({
   const [selectedPriorities, setSelectedPriorities] = useState<
     PriorityOption[]
   >(() => ["MAYBE_SOMEDAY", "MUST_PLAY"]);
-  const [hoursFilter, setHoursFilter] = useState<HoursFilter>("all");
+  const [hoursRange, setHoursRange] = useState<HoursRange | null>(null);
+  const hoursMax = data.reduce(
+    (max, game) => Math.max(max, game.estimatedHours ?? 0),
+    hoursRange?.[1] ?? 1,
+  );
 
   const query = useMemo(
     () => buildGamesQuery({ store: selectedStore, title }),
@@ -205,12 +215,13 @@ export function GamesGrid({
       return (
         priorityOk &&
         statusOk &&
-        matchesHoursFilter(g.estimatedHours, hoursFilter)
+        matchesHoursRange(g.estimatedHours, hoursRange)
       );
     });
 
-    const dir = sortDir === "asc" ? 1 : -1;
+    if (sortBy === null) return rows;
 
+    const dir = sortDir === "asc" ? 1 : -1;
     rows.sort((a, b) => {
       if (sortBy === "title") {
         return dir * (a.title ?? "").localeCompare(b.title ?? "");
@@ -238,7 +249,7 @@ export function GamesGrid({
     data,
     selectedStatuses,
     selectedPriorities,
-    hoursFilter,
+    hoursRange,
     sortBy,
     sortDir,
   ]);
@@ -256,7 +267,7 @@ export function GamesGrid({
 
     // Para cada juego, contamos status y prioridad respetando los filtros activos.
     for (const g of rows) {
-      if (!matchesHoursFilter(g.estimatedHours, hoursFilter)) continue;
+      if (!matchesHoursRange(g.estimatedHours, hoursRange)) continue;
 
       const gamePriorities = getGamePriorities(g);
 
@@ -304,7 +315,7 @@ export function GamesGrid({
     }
 
     return { statusCounts, priorityCounts };
-  }, [data, selectedPriorities, selectedStatuses, hoursFilter]);
+  }, [data, selectedPriorities, selectedStatuses, hoursRange]);
 
   useEffect(() => {
     setVisibleCount(20);
@@ -381,8 +392,9 @@ export function GamesGrid({
             setSortBy(sortBy);
             setSortDir(sortDir);
           }}
-          hoursFilter={hoursFilter}
-          onHoursFilterChange={setHoursFilter}
+          hoursRange={hoursRange}
+          hoursMax={hoursMax}
+          onHoursRangeChange={setHoursRange}
         />
       </HStack>
 

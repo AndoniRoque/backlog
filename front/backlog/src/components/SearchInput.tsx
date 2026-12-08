@@ -1,30 +1,33 @@
 "use client";
 import {
-  Button,
+  Box,
   HStack,
   IconButton,
   Input,
   Menu,
   Portal,
+  Slider,
   Text,
 } from "@chakra-ui/react";
 import { IoFilterCircleOutline } from "react-icons/io5";
 
 export type SortBy = "title" | "releaseYear" | "estimatedHours";
 export type SortDir = "asc" | "desc";
-export type HoursFilter = "all" | "short" | "medium" | "long";
+export type HoursRange = [number, number];
 
 type Props = {
   title: string;
   onTitleChange: (next: string) => void;
-  sortBy: SortBy;
+  sortBy: SortBy | null;
   sortDir: SortDir;
-  onSortChange: (next: { sortBy: SortBy; sortDir: SortDir }) => void;
-  hoursFilter: HoursFilter;
-  onHoursFilterChange: (next: HoursFilter) => void;
+  onSortChange: (next: { sortBy: SortBy | null; sortDir: SortDir }) => void;
+  hoursRange: HoursRange | null;
+  hoursMax: number;
+  onHoursRangeChange: (next: HoursRange | null) => void;
 };
 
-function sortLabel(sortBy: SortBy, sortDir: SortDir) {
+function sortLabel(sortBy: SortBy | null, sortDir: SortDir) {
+  if (sortBy === null) return "Sort games";
   const arrow = sortDir === "asc" ? "↑" : "↓";
   if (sortBy === "title") return `Title ${arrow}`;
   if (sortBy === "releaseYear") return `Year ${arrow}`;
@@ -37,10 +40,30 @@ export default function SearchInput({
   sortBy,
   sortDir,
   onSortChange,
-  hoursFilter,
-  onHoursFilterChange,
+  hoursRange,
+  hoursMax,
+  onHoursRangeChange,
 }: Props) {
-  const isDefault = sortBy === "title" && sortDir === "asc";
+  function cycleSort(nextSortBy: SortBy) {
+    if (sortBy !== nextSortBy) {
+      onSortChange({ sortBy: nextSortBy, sortDir: "asc" });
+    } else if (sortDir === "asc") {
+      onSortChange({ sortBy: nextSortBy, sortDir: "desc" });
+    } else {
+      onSortChange({ sortBy: null, sortDir: "asc" });
+    }
+  }
+
+  const sortItems: { value: SortBy; label: string }[] = [
+    { value: "title", label: "Title (A → Z)" },
+    { value: "releaseYear", label: "Release year (old → new)" },
+    { value: "estimatedHours", label: "Estimated hours (low → high)" },
+  ];
+  const hoursSliderLabels = [
+    "Minimum estimated hours",
+    "Maximum estimated hours",
+  ];
+
   return (
     <HStack gap={0} w={330}>
       <Input
@@ -52,101 +75,85 @@ export default function SearchInput({
 
       <Menu.Root>
         <Menu.Trigger asChild>
-          <IconButton aria-label="Sort games" size="sm" bg={"transparent"}>
+          <IconButton
+            aria-label={sortLabel(sortBy, sortDir)}
+            size="sm"
+            bg={"transparent"}
+          >
             <IoFilterCircleOutline color="gray" />
           </IconButton>
         </Menu.Trigger>
 
         <Portal>
           <Menu.Positioner>
-            <Menu.Content>
+            <Menu.Content minW="300px">
               <Menu.ItemGroup>
-                <Menu.Item
-                  value="title asc"
-                  onClick={() =>
-                    onSortChange({ sortBy: "title", sortDir: "asc" })
-                  }
-                >
-                  Title (A → Z)
-                </Menu.Item>
-                <Menu.Item
-                  value="title desc"
-                  onClick={() =>
-                    onSortChange({ sortBy: "title", sortDir: "desc" })
-                  }
-                >
-                  Title (Z → A)
-                </Menu.Item>
+                {sortItems.map((item) => {
+                  const active = sortBy === item.value;
+                  const label =
+                    active && sortDir === "desc"
+                      ? item.value === "title"
+                        ? "Title (Z → A)"
+                        : item.value === "releaseYear"
+                          ? "Release year (new → old)"
+                          : "Estimated hours (high → low)"
+                      : item.label;
 
-                <Menu.Separator />
-
-                <Menu.Item
-                  value="releaseYear desc"
-                  onClick={() =>
-                    onSortChange({ sortBy: "releaseYear", sortDir: "desc" })
-                  }
-                >
-                  Release year (new → old)
-                </Menu.Item>
-
-                <Menu.Item
-                  value="releaseYear asc"
-                  onClick={() =>
-                    onSortChange({ sortBy: "releaseYear", sortDir: "asc" })
-                  }
-                >
-                  Release year (old → new)
-                </Menu.Item>
-
-                <Menu.Separator />
-
-                <Menu.Item
-                  value="estimatedHours asc"
-                  onClick={() =>
-                    onSortChange({ sortBy: "estimatedHours", sortDir: "asc" })
-                  }
-                >
-                  Estimated hours (low → high)
-                </Menu.Item>
-                <Menu.Item
-                  value="estimatedHours desc"
-                  onClick={() =>
-                    onSortChange({ sortBy: "estimatedHours", sortDir: "desc" })
-                  }
-                >
-                  Estimated hours (high → low)
-                </Menu.Item>
+                  return (
+                    <Menu.Item
+                      key={item.value}
+                      value={item.value}
+                      onClick={() => cycleSort(item.value)}
+                    >
+                      {active ? "✓ " : ""}
+                      {label}
+                    </Menu.Item>
+                  );
+                })}
 
                 <Menu.Separator />
 
                 <Menu.ItemGroup>
                   <Text fontSize="sm" opacity={0.7}>
-                    Duration
+                    Duration range (hours)
                   </Text>
-                  <Menu.Item
-                    value="duration all"
-                    onClick={() => onHoursFilterChange("all")}
+                  <Box
+                    px={3}
+                    py={2}
+                    onClick={(event) => event.stopPropagation()}
                   >
-                    {hoursFilter === "all" ? "✓ " : ""}Any length
-                  </Menu.Item>
-                  <Menu.Item
-                    value="duration short"
-                    onClick={() => onHoursFilterChange("short")}
-                  >
-                    {hoursFilter === "short" ? "✓ " : ""}Up to 10h
-                  </Menu.Item>
-                  <Menu.Item
-                    value="duration medium"
-                    onClick={() => onHoursFilterChange("medium")}
-                  >
-                    {hoursFilter === "medium" ? "✓ " : ""}11 to 30h
-                  </Menu.Item>
-                  <Menu.Item
-                    value="duration long"
-                    onClick={() => onHoursFilterChange("long")}
-                  >
-                    {hoursFilter === "long" ? "✓ " : ""}Over 30h
-                  </Menu.Item>
+                    <Text fontSize="sm" mb={2}>
+                      {hoursRange
+                        ? `${hoursRange[0]}–${hoursRange[1]} hours`
+                        : `0–${hoursMax} hours`}
+                    </Text>
+                    <Slider.Root
+                      aria-label={hoursSliderLabels}
+                      min={0}
+                      max={hoursMax}
+                      step={1}
+                      value={hoursRange ?? [0, hoursMax]}
+                      onValueChange={({ value }) => {
+                        if (value.length !== 2) return;
+                        const [min, max] = value;
+                        onHoursRangeChange(
+                          min === 0 && max === hoursMax ? null : [min, max],
+                        );
+                      }}
+                    >
+                      <Slider.Control>
+                        <Slider.Track>
+                          <Slider.Range />
+                        </Slider.Track>
+                        <Slider.Thumb index={0}>
+                          <Slider.HiddenInput />
+                        </Slider.Thumb>
+                        <Slider.Thumb index={1}>
+                          <Slider.HiddenInput />
+                        </Slider.Thumb>
+                      </Slider.Control>
+                    </Slider.Root>
+                  </Box>
                 </Menu.ItemGroup>
               </Menu.ItemGroup>
             </Menu.Content>
