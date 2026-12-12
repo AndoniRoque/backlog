@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  GAME_GENRE_OPTIONS,
   PRIORITY_OPTIONS,
   STATUS_OPTIONS,
   StatusOption,
@@ -67,7 +66,7 @@ export default function AddGameDialog({
   isSaving,
 }: Props) {
   const availableGenreOptions = Array.from(
-    new Set([...GAME_GENRE_OPTIONS, ...genreOptions, ...genres]),
+    new Set([...genreOptions, ...genres]),
   ).sort((a, b) => a.localeCompare(b));
 
   return (

@@ -6,7 +6,6 @@ import { apiGet, apiSend } from "@/lib/api";
 import { Game } from "@/lib/types";
 import GameCard from "./GameCard";
 import {
-  GAME_GENRE_OPTIONS,
   STATUS_OPTIONS,
   PRIORITY_OPTIONS,
   type PriorityOption,
@@ -65,13 +64,13 @@ const FILTERS: FilterItem[] = [
     value: p,
     label: PRIORITY_LABEL[p],
   })),
-  ...STATUS_OPTIONS.filter((s) => s !== "PLAYING" && s !== "PAUSED").map(
-    (s) => ({
-      type: "status" as const,
-      value: s,
-      label: STATUS_LABEL[s],
-    }),
-  ),
+  ...STATUS_OPTIONS.filter(
+    (s) => s !== "BACKLOG" && s !== "PLAYING" && s !== "PAUSED",
+  ).map((s) => ({
+    type: "status" as const,
+    value: s,
+    label: STATUS_LABEL[s],
+  })),
 ];
 
 function matchesHoursRange(
@@ -122,12 +121,9 @@ export function GamesGrid({
   );
   const genreOptions = useMemo(
     () =>
-      Array.from(
-        new Set([
-          ...GAME_GENRE_OPTIONS,
-          ...data.flatMap((game) => game.genres ?? []),
-        ]),
-      ).sort((a, b) => a.localeCompare(b)),
+      Array.from(new Set(data.flatMap((game) => game.genres ?? []))).sort(
+        (a, b) => a.localeCompare(b),
+      ),
     [data],
   );
 
@@ -207,15 +203,10 @@ export function GamesGrid({
         : g.priority
           ? [g.priority]
           : [];
-      const isCompleted =
-        g.status === "COMPLETED" || gamePriorities.includes("DONE");
-
       const statusOk =
         selectedStatuses.length === 0
           ? true
-          : selectedStatuses.some((status) =>
-              status === "COMPLETED" ? isCompleted : status === g.status,
-            );
+          : selectedStatuses.some((status) => status === g.status);
 
       const priorityOk =
         selectedPriorities.length === 0
@@ -226,7 +217,7 @@ export function GamesGrid({
 
       const genreOk =
         selectedGenres.length === 0 ||
-        (g.genres ?? []).some((genre) => selectedGenres.includes(genre));
+        selectedGenres.every((genre) => (g.genres ?? []).includes(genre));
 
       return (
         priorityOk &&
@@ -288,7 +279,7 @@ export function GamesGrid({
       if (!matchesHoursRange(g.estimatedHours, hoursRange)) continue;
       if (
         selectedGenres.length > 0 &&
-        !(g.genres ?? []).some((genre) => selectedGenres.includes(genre))
+        !selectedGenres.every((genre) => (g.genres ?? []).includes(genre))
       ) {
         continue;
       }
@@ -307,20 +298,11 @@ export function GamesGrid({
       const passesCurrentStatuses =
         selectedStatuses.length === 0
           ? true
-          : selectedStatuses.some((status) =>
-              status === "COMPLETED"
-                ? g.status === "COMPLETED" || gamePriorities.includes("DONE")
-                : status === g.status,
-            );
+          : selectedStatuses.some((status) => status === g.status);
 
       // Contar status (respetando prioridades actuales)
       if (passesCurrentPriorities) {
-        const statusKey =
-          g.status === "DROPPED"
-            ? "DROPPED"
-            : g.status === "COMPLETED" || gamePriorities.includes("DONE")
-              ? "COMPLETED"
-              : g.status;
+        const statusKey = g.status;
         if (statusKey && statusCounts[statusKey] !== undefined) {
           statusCounts[statusKey] += 1;
         }

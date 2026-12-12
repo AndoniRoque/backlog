@@ -26,29 +26,6 @@ export const STATUS_OPTIONS = [
   "PAUSED",
 ];
 
-export const GAME_GENRE_OPTIONS = [
-  "Action",
-  "Adventure",
-  "Arcade",
-  "Fighting",
-  "Horror",
-  "JRPG",
-  "Metroidvania",
-  "Music",
-  "Platformer",
-  "Puzzle",
-  "Racing",
-  "Roguelike",
-  "RPG",
-  "Shooter",
-  "Simulation",
-  "Sports",
-  "Stealth",
-  "Strategy",
-  "Survival",
-  "Visual Novel",
-] as const;
-
 export type StoreOption = (typeof STORE_OPTIONS)[number];
 export type PriorityOption = (typeof PRIORITY_OPTIONS)[number];
 export type StatusOption = (typeof STATUS_OPTIONS)[number];

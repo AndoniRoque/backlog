@@ -169,20 +169,27 @@ export default function SearchInput({
 
               <Menu.ItemGroup>
                 <Text fontSize="sm" opacity={0.7}>
-                  Genres (match any selected)
+                  Genres (must match all selected)
                 </Text>
-                {genreOptions.map((genre) => (
-                  <Menu.CheckboxItem
-                    key={genre}
-                    value={`genre-${genre}`}
-                    checked={selectedGenres.includes(genre)}
-                    onCheckedChange={(checked) =>
-                      onGenreToggle(genre, checked === true)
-                    }
-                  >
-                    {genre}
-                  </Menu.CheckboxItem>
-                ))}
+                {genreOptions.map((genre) => {
+                  const selected = selectedGenres.includes(genre);
+                  return (
+                    <Menu.Item
+                      key={genre}
+                      value={`genre-${genre}`}
+                      role="menuitemcheckbox"
+                      aria-checked={selected}
+                      onClick={() => onGenreToggle(genre, !selected)}
+                    >
+                      <HStack gap={2}>
+                        <Text w="1em" aria-hidden="true">
+                          {selected ? "✓" : ""}
+                        </Text>
+                        <Text>{genre}</Text>
+                      </HStack>
+                    </Menu.Item>
+                  );
+                })}
                 {selectedGenres.length > 0 && (
                   <Menu.Item
                     value="clear-genres"
