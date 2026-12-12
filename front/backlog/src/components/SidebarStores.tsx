@@ -107,13 +107,13 @@ export function SidebarStores({
           </Button>
         ))}
 
-        <Button
+        {/* <Button
           variant={selectedStore === "__NONE__" ? "solid" : "outline"}
           onClick={() => onSelectStore("__NONE__")}
           justifyContent="space-between"
         >
           <Text>No store ({gamesWithoutStore})</Text>
-        </Button>
+        </Button> */}
       </Stack>
     </Box>
   );
