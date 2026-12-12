@@ -88,6 +88,7 @@ export function SidebarStores({
           variant={selectedStore === null ? "solid" : "outline"}
           onClick={() => onSelectStore(null)}
           justifyContent="space-between"
+          minH={12}
         >
           <Text>All </Text>
           <Text>({backlogGames.length})</Text>
@@ -99,8 +100,22 @@ export function SidebarStores({
             variant={selectedStore === s ? "solid" : "outline"}
             onClick={() => onSelectStore(s)}
             justifyContent="space-between"
+            minH={12}
           >
-            <StoreIcon name={s} />
+            <Box
+              w={8}
+              h={8}
+              flexShrink={0}
+              display="flex"
+              alignItems="center"
+              justifyContent="center"
+              borderRadius="full"
+              borderWidth="1px"
+              borderColor="blackAlpha.200"
+              bg="white"
+            >
+              <StoreIcon name={s} />
+            </Box>
             <Text>
               {s} ({countForStore(s)})
             </Text>
