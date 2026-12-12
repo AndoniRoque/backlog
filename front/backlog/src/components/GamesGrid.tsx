@@ -73,13 +73,9 @@ const FILTERS: FilterItem[] = [
   })),
 ];
 
-function matchesHoursRange(
-  hours: number | null,
-  range: HoursRange | null,
-) {
+function matchesHoursRange(hours: number | null, range: HoursRange | null) {
   return (
-    range === null ||
-    (hours !== null && hours >= range[0] && hours <= range[1])
+    range === null || (hours !== null && hours >= range[0] && hours <= range[1])
   );
 }
 
@@ -329,14 +325,11 @@ export function GamesGrid({
 
   return (
     <Box>
-      <HStack
-        justify={"space-between"}
-        align={"center"}
-        wrap="wrap"
-        w={"full"}
-        py={2}
-      >
+      <HStack gap={4} align={"center"} wrap="wrap" w={"full"} py={2}>
         <HStack
+          flex="1"
+          minW={0}
+          justify="space-between"
           overflowX="auto"
           whiteSpace="nowrap"
           css={{ "&::-webkit-scrollbar": { display: "none" } }}
@@ -373,6 +366,8 @@ export function GamesGrid({
                 userSelect="none"
                 whiteSpace="nowrap"
                 _hover={{ bg: "gray" }}
+                w={"full"}
+                justifyContent="center"
               >
                 {f.label}
                 {""}
@@ -389,31 +384,33 @@ export function GamesGrid({
           placeholder="Search by title…"
           w={"xs"}
         /> */}
-        <SearchInput
-          title={title}
-          onTitleChange={setTitle}
-          sortBy={sortBy}
-          sortDir={sortDir}
-          onSortChange={({ sortBy, sortDir }) => {
-            setSortBy(sortBy);
-            setSortDir(sortDir);
-          }}
-          hoursRange={hoursRange}
-          hoursMax={hoursMax}
-          onHoursRangeChange={setHoursRange}
-          genreOptions={genreOptions}
-          selectedGenres={selectedGenres}
-          onGenreToggle={(genre, checked) =>
-            setSelectedGenres((current) =>
-              checked
-                ? current.includes(genre)
-                  ? current
-                  : [...current, genre]
-                : current.filter((value) => value !== genre),
-            )
-          }
-          onClearGenreFilters={() => setSelectedGenres([])}
-        />
+        <Box flexShrink={0}>
+          <SearchInput
+            title={title}
+            onTitleChange={setTitle}
+            sortBy={sortBy}
+            sortDir={sortDir}
+            onSortChange={({ sortBy, sortDir }) => {
+              setSortBy(sortBy);
+              setSortDir(sortDir);
+            }}
+            hoursRange={hoursRange}
+            hoursMax={hoursMax}
+            onHoursRangeChange={setHoursRange}
+            genreOptions={genreOptions}
+            selectedGenres={selectedGenres}
+            onGenreToggle={(genre, checked) =>
+              setSelectedGenres((current) =>
+                checked
+                  ? current.includes(genre)
+                    ? current
+                    : [...current, genre]
+                  : current.filter((value) => value !== genre),
+              )
+            }
+            onClearGenreFilters={() => setSelectedGenres([])}
+          />
+        </Box>
       </HStack>
 
       {loading && (
