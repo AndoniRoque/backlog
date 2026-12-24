@@ -75,6 +75,7 @@ type TrendChartPoint = {
   label: string;
   completedGames: number;
   droppedGames: number;
+  closedGames: number;
   addedGames: number;
 };
 
@@ -82,6 +83,7 @@ const TREND_SERIES = [
   { key: "completedGames", label: "Completed", color: "#4fd1c5" },
   { key: "droppedGames", label: "Dropped", color: "#fc8181" },
   { key: "addedGames", label: "Added", color: "#b794f4" },
+  { key: "closedGames", label: "Completed + dropped", color: "#f6ad55" },
 ] as const;
 
 function matchesLibraryFilter(
@@ -137,6 +139,7 @@ function TrendLineChart({
     ...points.flatMap((point) => [
       point.completedGames,
       point.droppedGames,
+      point.closedGames,
       point.addedGames,
     ]),
     1,
@@ -159,7 +162,7 @@ function TrendLineChart({
         height={height}
         viewBox={`0 0 ${width} ${height}`}
         role="group"
-        aria-label="Games completed, dropped, and added over time"
+        aria-label="Games completed, dropped, completed plus dropped, and added over time"
       >
         {selectedIndex !== null && points[selectedIndex] && (
           <rect
@@ -213,6 +216,9 @@ function TrendLineChart({
                   fill="none"
                   stroke={series.color}
                   strokeWidth="2.5"
+                  strokeDasharray={
+                    series.key === "closedGames" ? "6 4" : undefined
+                  }
                   strokeLinecap="round"
                   strokeLinejoin="round"
                 />
@@ -284,7 +290,7 @@ function TrendLineChart({
                       >
                         <title>{`${point.label}: ${value} ${series.label.toLowerCase()}`}</title>
                       </rect>
-                    ) : (
+                    ) : series.key === "addedGames" ? (
                       <polygon
                         {...markerProps}
                         points={`${cx},${cy - 5} ${cx + 5},${cy + 4} ${cx - 5},${cy + 4}`}
@@ -294,6 +300,18 @@ function TrendLineChart({
                       >
                         <title>{`${point.label}: ${value} ${series.label.toLowerCase()}`}</title>
                       </polygon>
+                    ) : (
+                      <circle
+                        {...markerProps}
+                        cx={cx}
+                        cy={cy}
+                        r="6"
+                        fill="#1a202c"
+                        stroke={series.color}
+                        strokeWidth="2.5"
+                      >
+                        <title>{`${point.label}: ${value} ${series.label.toLowerCase()}`}</title>
+                      </circle>
                     )}
                   </g>
                 );
@@ -307,7 +325,7 @@ function TrendLineChart({
               const point = points[hoveredPoint.index];
               const pointY = y(point[hoveredPoint.seriesKey]);
               const tooltipWidth = 160;
-              const tooltipHeight = 82;
+              const tooltipHeight = 96;
               const tooltipX = Math.max(
                 4,
                 Math.min(x(hoveredPoint.index) + 12, width - tooltipWidth - 4),
@@ -787,12 +805,19 @@ export default function StatisticsPage() {
                 <HStack gap={4} mb={3} fontSize="xs" opacity={0.75} wrap="wrap">
                   {TREND_SERIES.map((series) => (
                     <HStack key={series.key} gap={1}>
-                      <Box
-                        w="8px"
-                        h="8px"
-                        borderRadius="full"
-                        bg={series.color}
-                      />
+                      {series.key === "closedGames" ? (
+                        <Box
+                          w="12px"
+                          borderTop={`2px dashed ${series.color}`}
+                        />
+                      ) : (
+                        <Box
+                          w="8px"
+                          h="8px"
+                          borderRadius="full"
+                          bg={series.color}
+                        />
+                      )}
                       <Text>{series.label}</Text>
                     </HStack>
                   ))}
@@ -809,12 +834,16 @@ export default function StatisticsPage() {
                             label: String(item.year),
                             completedGames: item.completedGames,
                             droppedGames: item.droppedGames,
+                            closedGames:
+                              item.completedGames + item.droppedGames,
                             addedGames: item.addedGames,
                           }))
                         : monthlySummary.map((item) => ({
                             label: item.name.slice(0, 3),
                             completedGames: item.completedGames,
                             droppedGames: item.droppedGames,
+                            closedGames:
+                              item.completedGames + item.droppedGames,
                             addedGames: item.addedGames,
                           }))
                     }
